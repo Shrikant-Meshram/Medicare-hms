@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedCare HMS - Hospital Management System</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            primary: {
+              DEFAULT: '#0f766e',
+              dark: '#115e59',
+              light: '#f0fdfa',
+            },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Clean Print Layout for Discharge & Settlement Summary */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #dischargeModal,
+      #dischargeModal * {
+        visibility: visible;
+      }
+      #dischargeModal {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #ffffff !important;
+        display: flex !important;
+        align-items: flex-start !important;
+        justify-content: center !important;
+        padding: 0 !important;
+      }
+      #dischargeModalCard {
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      input, textarea, select {
+        border: none !important;
+        background: transparent !important;
+        -webkit-appearance: none;
+        appearance: none;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#f1f5f9] text-slate-800 font-sans min-h-screen flex flex-col md:flex-row antialiased">
+
+  <!-- Mobile Header Bar -->
+  <div class="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-[#0f766e] flex items-center justify-center text-white shadow-sm">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+      </div>
+      <span class="text-lg font-bold text-[#0f766e] tracking-tight">MedCare HMS</span>
+    </div>
+    <button id="mobileMenuBtn" type="button" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus:outline-none" aria-label="Toggle Menu">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Mobile Sidebar Overlay -->
+  <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/40 z-30 hidden md:hidden"></div>
+
+  <!-- Persistent Left Sidebar -->
+  <aside id="sidebar" class="fixed md:sticky top-0 left-0 h-screen w-64 bg-white border-r border-slate-200 flex flex-col z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+    <!-- Brand Logo -->
+    <div class="px-6 py-5 border-b border-slate-200 flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-[#0f766e] flex items-center justify-center text-white shadow-sm">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+      </div>
+      <div>
+        <div class="text-lg font-bold text-[#0f766e] leading-tight tracking-tight">MedCare HMS</div>
+        <div class="text-xs text-slate-500 font-medium">Hospital Portal</div>
+      </div>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 py-4 space-y-1">
+      <button type="button" data-view="dashboard" class="nav-link w-full flex items-center gap-3 px-6 py-3 text-sm font-medium transition-colors text-[#0f766e] bg-[#f0fdfa] border-r-4 border-[#0f766e] cursor-pointer">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+        </svg>
+        <span>Dashboard</span>
+      </button>
+
+      <button type="button" data-view="patients" class="nav-link w-full flex items-center gap-3 px-6 py-3 text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-[#0f766e] border-r-4 border-transparent cursor-pointer">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+        </svg>
+        <span>Patients</span>
+        <span id="sidebarPatientCount" class="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+      </button>
+
+      <button type="button" data-view="appointments" class="nav-link w-full flex items-center gap-3 px-6 py-3 text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-[#0f766e] border-r-4 border-transparent cursor-pointer">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+        </svg>
+        <span>Appointments</span>
+        <span id="sidebarApptCount" class="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+      </button>
+
+      <button type="button" data-view="rates" class="nav-link w-full flex items-center gap-3 px-6 py-3 text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-[#0f766e] border-r-4 border-transparent cursor-pointer">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Hospital Rates</span>
+      </button>
+
+      <button type="button" data-view="admissions" class="nav-link w-full flex items-center gap-3 px-6 py-3 text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-[#0f766e] border-r-4 border-transparent cursor-pointer">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" />
+        </svg>
+        <span class="truncate">Admissions &amp; Discharge</span>
+        <span id="sidebarAdmittedCount" class="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-[#0f766e]">0</span>
+      </button>
+    </nav>
+
+    <!-- Sidebar Footer Info -->
+    <div class="p-4 m-4 rounded-xl bg-slate-50 border border-slate-200/80">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full bg-teal-100 text-[#0f766e] flex items-center justify-center font-bold text-sm shrink-0">
+          DM
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-semibold text-slate-800 truncate">Dr. Mehta</div>
+          <div class="text-xs text-slate-500 truncate">Pune Main Branch</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 p-5 sm:p-7 lg:p-8 w-full max-w-7xl mx-auto">
+
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="view-section space-y-6">
+      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Dashboard Overview</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Live summary of patients, appointments, admissions, and bed availability.</p>
+        </div>
+        <button type="button" onclick="switchView('appointments')" class="inline-flex items-center justify-center gap-2 bg-[#0f766e] hover:bg-[#115e59] text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          New Appointment
+        </button>
+      </header>
+
+      <!-- Live Stat Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Patients</h3>
+            <span class="p-1.5 rounded-lg bg-teal-50 text-[#0f766e]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z" />
+              </svg>
+            </span>
+          </div>
+          <div id="statTotalPatients" class="text-3xl font-bold text-[#0f766e]">0</div>
+          <p class="text-xs text-slate-400 mt-1">Registered in directory</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Today's Appointments</h3>
+            <span class="p-1.5 rounded-lg bg-teal-50 text-[#0f766e]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5" />
+              </svg>
+            </span>
+          </div>
+          <div id="statTodayAppointments" class="text-3xl font-bold text-[#0f766e]">0</div>
+          <p class="text-xs text-slate-400 mt-1">Scheduled tokens</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Available Doctors</h3>
+            <span class="p-1.5 rounded-lg bg-teal-50 text-[#0f766e]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <div id="statAvailableDoctors" class="text-3xl font-bold text-[#0f766e]">18</div>
+          <p class="text-xs text-slate-400 mt-1">On duty today</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm cursor-pointer hover:border-[#0f766e]/50 transition-colors" onclick="switchView('admissions')">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Admitted Patients</h3>
+            <span class="p-1.5 rounded-lg bg-amber-50 text-amber-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+            </span>
+          </div>
+          <div id="statAdmittedPatients" class="text-3xl font-bold text-amber-600">0</div>
+          <p class="text-xs text-slate-400 mt-1">Active inpatients</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Available Beds</h3>
+            <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75" />
+              </svg>
+            </span>
+          </div>
+          <div id="statAvailableBeds" class="text-3xl font-bold text-emerald-600">0</div>
+          <p id="statBedsSubtext" class="text-xs text-slate-400 mt-1">Out of 30 total beds</p>
+        </div>
+      </div>
+
+      <!-- Today's Upcoming Appointments Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">Today's Upcoming Appointments</h2>
+          <span class="text-xs font-semibold text-[#0f766e] bg-teal-50 px-2.5 py-1 rounded-full">Live Queue</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
+                <th class="py-3.5 px-5">Token</th>
+                <th class="py-3.5 px-5">Patient Name</th>
+                <th class="py-3.5 px-5">Doctor</th>
+                <th class="py-3.5 px-5">Department</th>
+                <th class="py-3.5 px-5">Time</th>
+                <th class="py-3.5 px-5">Status</th>
+                <th class="py-3.5 px-5 text-right">Quick Action</th>
+              </tr>
+            </thead>
+            <tbody id="dashboardAppointmentsBody" class="divide-y divide-slate-200 text-sm text-slate-700">
+              <!-- Populated by JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: PATIENTS ==================== -->
+    <section id="view-patients" class="view-section hidden space-y-6">
+      <header>
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Patient Management</h1>
+        <p class="text-sm text-slate-500 mt-0.5">Register new patients and search the hospital directory.</p>
+      </header>
+
+      <!-- Register New Patient Form -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <h2 class="text-base font-bold text-slate-900 mb-4">Register New Patient</h2>
+        <form id="patientForm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="lg:col-span-2">
+              <label for="pname" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Full Name</label>
+              <input type="text" id="pname" placeholder="Enter full name" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition" />
+            </div>
+            <div>
+              <label for="age" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Age</label>
+              <input type="number" id="age" min="0" max="130" placeholder="e.g. 32" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition" />
+            </div>
+            <div>
+              <label for="gender" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Gender</label>
+              <select id="gender"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label for="bloodGroup" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Blood Group</label>
+              <select id="bloodGroup"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition">
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+              </select>
+            </div>
+            <div class="lg:col-span-2">
+              <label for="phone" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Phone Number</label>
+              <input type="tel" id="phone" placeholder="+91 98765 43210" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition" />
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#0f766e] hover:bg-[#115e59] text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer">
+                Register Patient
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Searchable Patient Directory Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <h2 class="text-base font-bold text-slate-900">Patient Directory</h2>
+            <span id="directoryCountBadge" class="text-xs font-semibold text-[#0f766e] bg-teal-50 px-2.5 py-1 rounded-full">0 Patients</span>
+          </div>
+          <div class="relative w-full sm:w-72">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input type="text" id="patientSearchInput" placeholder="Search name, ID, phone, blood..."
+              class="w-full pl-9 pr-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition" />
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
+                <th class="py-3.5 px-6">Patient ID</th>
+                <th class="py-3.5 px-6">Name</th>
+                <th class="py-3.5 px-6">Age / Gender</th>
+                <th class="py-3.5 px-6">Blood Group</th>
+                <th class="py-3.5 px-6">Phone</th>
+                <th class="py-3.5 px-6">Registered / Last Visit</th>
+              </tr>
+            </thead>
+            <tbody id="patientsDirectoryBody" class="divide-y divide-slate-200 text-sm text-slate-700">
+              <!-- Populated by JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: APPOINTMENTS ==================== -->
+    <section id="view-appointments" class="view-section hidden space-y-6">
+      <header>
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Appointments</h1>
+        <p class="text-sm text-slate-500 mt-0.5">Book a new consultation and manage today's full schedule.</p>
+      </header>
+
+      <!-- Book Appointment Form -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <h2 class="text-base font-bold text-slate-900 mb-4">Book Appointment</h2>
+        <form id="appointmentForm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label for="apptPatient" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Patient Name / ID</label>
+              <input type="text" id="apptPatient" list="patientSuggestions" placeholder="Search or enter patient" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition" />
+              <datalist id="patientSuggestions"></datalist>
+            </div>
+            <div>
+              <label for="apptDepartment" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Department</label>
+              <select id="apptDepartment"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition">
+                <option value="General Medicine">General Medicine</option>
+                <option value="Cardiology">Cardiology</option>
+                <option value="Orthopedics">Orthopedics</option>
+                <option value="Pediatrics">Pediatrics</option>
+                <option value="Pathology / Lab">Pathology / Lab</option>
+              </select>
+            </div>
+            <div>
+              <label for="apptDoctor" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Doctor</label>
+              <select id="apptDoctor"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition">
+                <option value="Dr. Mehta">Dr. Mehta</option>
+                <option value="Dr. Kulkarni">Dr. Kulkarni</option>
+                <option value="Dr. Joshi">Dr. Joshi</option>
+                <option value="Dr. Deshpande">Dr. Deshpande</option>
+              </select>
+            </div>
+            <div>
+              <label for="apptDate" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Date</label>
+              <input type="date" id="apptDate" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition" />
+            </div>
+            <div>
+              <label for="apptTime" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Time Slot</label>
+              <input type="time" id="apptTime" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition" />
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#0f766e] hover:bg-[#115e59] text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer">
+                Confirm Booking
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Full Appointments Schedule Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">Full Appointments Schedule</h2>
+          <span id="fullApptCountBadge" class="text-xs font-semibold text-[#0f766e] bg-teal-50 px-2.5 py-1 rounded-full">0 Total</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
+                <th class="py-3.5 px-5">Token</th>
+                <th class="py-3.5 px-5">Patient</th>
+                <th class="py-3.5 px-5">Doctor</th>
+                <th class="py-3.5 px-5">Department</th>
+                <th class="py-3.5 px-5">Date</th>
+                <th class="py-3.5 px-5">Time</th>
+                <th class="py-3.5 px-5">Status</th>
+                <th class="py-3.5 px-5 text-right">Update Status</th>
+              </tr>
+            </thead>
+            <tbody id="fullAppointmentsBody" class="divide-y divide-slate-200 text-sm text-slate-700">
+              <!-- Populated by JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: HOSPITAL RATES (3-Language) ==================== -->
+    <section id="view-rates" class="view-section hidden space-y-6">
+      <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h1 id="ratesPageTitle" class="text-2xl font-bold text-slate-900 tracking-tight">Hospital Rates &amp; Tariff</h1>
+          <p id="ratesPageSubtitle" class="text-sm text-slate-500 mt-0.5">Standard consultation, room, diagnostic, and package charges (in INR ₹).</p>
+        </div>
+        <!-- 3-Way Language Switcher -->
+        <div class="inline-flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm self-start" role="group" aria-label="Language Switcher">
+          <button type="button" data-lang="en" class="lang-btn px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-[#0f766e] text-white cursor-pointer">
+            English
+          </button>
+          <button type="button" data-lang="hi" class="lang-btn px-4 py-2 rounded-lg text-sm font-semibold transition-colors text-slate-600 hover:bg-slate-50 cursor-pointer">
+            हिंदी
+          </button>
+          <button type="button" data-lang="mr" class="lang-btn px-4 py-2 rounded-lg text-sm font-semibold transition-colors text-slate-600 hover:bg-slate-50 cursor-pointer">
+            मराठी
+          </button>
+        </div>
+      </header>
+
+      <div id="ratesContainer" class="space-y-6">
+        <!-- Populated dynamically by JavaScript -->
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+        <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+        <p id="ratesDisclaimer" class="text-sm text-amber-900 leading-relaxed"></p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: ADMISSIONS & DISCHARGE ==================== -->
+    <section id="view-admissions" class="view-section hidden space-y-6">
+      <header>
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Admissions &amp; Discharge</h1>
+        <p class="text-sm text-slate-500 mt-0.5">Manage admitted inpatients, bed availability, billing settlements, and discharge summaries.</p>
+      </header>
+
+      <!-- Live Summary Stat Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Currently Admitted</h3>
+          <div id="admStatActive" class="text-3xl font-bold text-[#0f766e]">0</div>
+          <p class="text-xs text-slate-400 mt-1">Active inpatient beds</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Total Discharged</h3>
+          <div id="admStatDischarged" class="text-3xl font-bold text-emerald-600">0</div>
+          <p class="text-xs text-slate-400 mt-1">Settled &amp; cleared</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Total Beds</h3>
+          <div id="admStatTotalBeds" class="text-3xl font-bold text-slate-800">30</div>
+          <p id="admStatBedsAvail" class="text-xs text-slate-400 mt-1">0 beds available</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Pending Settlements</h3>
+          <div id="admStatPending" class="text-3xl font-bold text-amber-600">0</div>
+          <p class="text-xs text-slate-400 mt-1">Unsettled active stays</p>
+        </div>
+      </div>
+
+      <!-- Admit New Patient Form -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <h2 class="text-base font-bold text-slate-900 mb-4">Admit New Patient</h2>
+        <form id="admitForm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label for="admPatientName" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Patient Name</label>
+              <input type="text" id="admPatientName" list="patientSuggestions" placeholder="Enter patient name" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition" />
+            </div>
+            <div>
+              <label for="admAgeGender" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Age / Gender</label>
+              <input type="text" id="admAgeGender" placeholder="e.g. 45 / Male" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition" />
+            </div>
+            <div>
+              <label for="admWardBed" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Ward / Bed No.</label>
+              <input type="text" id="admWardBed" placeholder="e.g. ICU / Bed-04" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition" />
+            </div>
+            <div>
+              <label for="admDoctor" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Admitting Doctor</label>
+              <select id="admDoctor"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition">
+                <option value="Dr. Mehta">Dr. Mehta</option>
+                <option value="Dr. Kulkarni">Dr. Kulkarni</option>
+                <option value="Dr. Joshi">Dr. Joshi</option>
+                <option value="Dr. Deshpande">Dr. Deshpande</option>
+              </select>
+            </div>
+            <div>
+              <label for="admDate" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Admission Date</label>
+              <input type="date" id="admDate" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition" />
+            </div>
+            <div>
+              <label for="admDeposit" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Advance Deposit (₹)</label>
+              <input type="number" id="admDeposit" min="0" step="100" placeholder="e.g. 15000" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] transition" />
+            </div>
+          </div>
+          <div class="pt-1">
+            <button type="submit" class="inline-flex items-center gap-2 bg-[#0f766e] hover:bg-[#115e59] text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer">
+              Admit Patient
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Admissions Table with Filter Tabs -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h2 class="text-base font-bold text-slate-900">Inpatient Register</h2>
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start" role="group" aria-label="Admission Status Filter">
+            <button type="button" data-filter="All" class="adm-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-white text-[#0f766e] shadow-sm cursor-pointer">All</button>
+            <button type="button" data-filter="Admitted" class="adm-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors text-slate-600 hover:text-slate-900 cursor-pointer">Admitted</button>
+            <button type="button" data-filter="Discharged" class="adm-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors text-slate-600 hover:text-slate-900 cursor-pointer">Discharged</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
+                <th class="py-3.5 px-5">Adm ID</th>
+                <th class="py-3.5 px-5">Patient</th>
+                <th class="py-3.5 px-5">Age / Gender</th>
+                <th class="py-3.5 px-5">Ward / Bed</th>
+                <th class="py-3.5 px-5">Doctor</th>
+                <th class="py-3.5 px-5 text-center">Days</th>
+                <th class="py-3.5 px-5 text-right">Deposit Paid (₹)</th>
+                <th class="py-3.5 px-5">Status</th>
+                <th class="py-3.5 px-5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="admissionsTableBody" class="divide-y divide-slate-200 text-sm text-slate-700">
+              <!-- Populated by JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Interactive Settlement & Discharge Summary Modal -->
+  <div id="dischargeModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div id="dischargeModalCard" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-[#f0fdfa]">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-[#0f766e]">MedCare HMS • Settlement &amp; Discharge Summary</div>
+          <h3 id="modalPatientTitle" class="text-lg font-bold text-slate-900 mt-0.5">Patient Summary</h3>
+        </div>
+        <button type="button" id="closeModalBtn" class="no-print p-2 rounded-lg text-slate-500 hover:bg-white hover:text-slate-800 cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 space-y-5">
+        <!-- Patient Info Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 bg-slate-50 rounded-xl p-4 border border-slate-200 text-sm">
+          <div>
+            <div class="text-xs text-slate-500 font-medium">Admission ID</div>
+            <div id="modalAdmId" class="font-bold text-[#0f766e] mt-0.5">-</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500 font-medium">Age / Gender</div>
+            <div id="modalAgeGender" class="font-semibold text-slate-800 mt-0.5">-</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500 font-medium">Ward / Bed</div>
+            <div id="modalWardBed" class="font-semibold text-slate-800 mt-0.5">-</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500 font-medium">Admitting Doctor</div>
+            <div id="modalDoctor" class="font-semibold text-slate-800 mt-0.5">-</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500 font-medium">Admission Date</div>
+            <div id="modalAdmDate" class="font-semibold text-slate-800 mt-0.5">-</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500 font-medium">Discharge Date</div>
+            <div id="modalDisDate" class="font-semibold text-slate-800 mt-0.5">-</div>
+          </div>
+        </div>
+
+        <!-- Editable Itemized Charges -->
+        <div>
+          <h4 class="text-sm font-bold text-slate-900 mb-3">Itemized Billing Charges (₹)</h4>
+          <div class="space-y-3 border border-slate-200 rounded-xl p-4">
+            <div class="flex items-center justify-between gap-4">
+              <label for="billRoom" class="text-sm text-slate-600 font-medium">Room Rent (₹)</label>
+              <input type="number" id="billRoom" min="0" class="modal-bill-input w-36 text-right px-3 py-1.5 text-sm font-semibold rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e]" />
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <label for="billDoctor" class="text-sm text-slate-600 font-medium">Doctor Consultation (₹)</label>
+              <input type="number" id="billDoctor" min="0" class="modal-bill-input w-36 text-right px-3 py-1.5 text-sm font-semibold rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e]" />
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <label for="billLab" class="text-sm text-slate-600 font-medium">Lab &amp; Diagnostics (₹)</label>
+              <input type="number" id="billLab" min="0" class="modal-bill-input w-36 text-right px-3 py-1.5 text-sm font-semibold rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e]" />
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <label for="billMedicines" class="text-sm text-slate-600 font-medium">Medicines &amp; Pharmacy (₹)</label>
+              <input type="number" id="billMedicines" min="0" class="modal-bill-input w-36 text-right px-3 py-1.5 text-sm font-semibold rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e]" />
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <label for="billNursing" class="text-sm text-slate-600 font-medium">Nursing / Misc Charges (₹)</label>
+              <input type="number" id="billNursing" min="0" class="modal-bill-input w-36 text-right px-3 py-1.5 text-sm font-semibold rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e]" />
+            </div>
+
+            <div class="border-t border-slate-200 pt-3 flex items-center justify-between text-sm">
+              <span class="font-semibold text-slate-700">Total Bill</span>
+              <span id="modalTotalBill" class="font-bold text-slate-900 text-base">₹0</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="font-medium text-emerald-700">Less: Advance Deposit</span>
+              <span id="modalAdvanceDeposit" class="font-semibold text-emerald-700">- ₹0</span>
+            </div>
+            <div class="border-t border-slate-200 pt-3 flex items-center justify-between">
+              <span id="modalBalanceLabel" class="text-base font-bold text-slate-900">Balance Payable</span>
+              <span id="modalBalanceValue" class="text-xl font-bold text-[#0f766e]">₹0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment Mode & Discharge Notes -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="modalPaymentMode" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Payment Mode</label>
+            <select id="modalPaymentMode" class="w-full px-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e]">
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="Card">Card</option>
+              <option value="Insurance/TPA">Insurance / TPA</option>
+            </select>
+          </div>
+          <div>
+            <label for="modalStatusDisplay" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Current Status</label>
+            <div id="modalStatusDisplay" class="pt-1.5"></div>
+          </div>
+        </div>
+
+        <div>
+          <label for="modalDischargeNotes" class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Discharge Notes / Final Diagnosis</label>
+          <textarea id="modalDischargeNotes" rows="3" placeholder="Enter diagnosis, medications advised, and follow-up instructions..."
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e]"></textarea>
+        </div>
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div class="no-print px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 rounded-b-2xl">
+        <button type="button" id="printSummaryBtn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.656" />
+          </svg>
+          Print Summary
+        </button>
+        <button type="button" id="confirmDischargeBtn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer">
+          Confirm Discharge &amp; Settle
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. Application State
+    // =========================================================================
+    const TOTAL_BEDS = 30;
+
+    const state = {
+      availableDoctors: 18,
+      currentLang: 'en',
+      admissionFilter: 'All',
+      patientSearch: '',
+      activeAdmissionId: null,
+      patients: [
+        { id: 'P-1001', name: 'Aarav Sharma', age: 34, gender: 'Male', bloodGroup: 'O+', phone: '+91 98220 11223', lastVisit: '20 Dec 2026' },
+        { id: 'P-1002', name: 'Sneha Patil', age: 28, gender: 'Female', bloodGroup: 'B+', phone: '+91 97654 33445', lastVisit: '19 Dec 2026' },
+        { id: 'P-1003', name: 'Rohan Deshmukh', age: 42, gender: 'Male', bloodGroup: 'A+', phone: '+91 98501 77889', lastVisit: '18 Dec 2026' }
+      ],
+      appointments: [
+        { token: '#101', patient: 'Aarav Sharma', doctor: 'Dr. Mehta', department: 'Cardiology', date: '20 Dec 2026', time: '10:00 AM', status: 'Confirmed' },
+        { token: '#102', patient: 'Sneha Patil', doctor: 'Dr. Kulkarni', department: 'Orthopedics', date: '20 Dec 2026', time: '10:30 AM', status: 'Waiting' },
+        { token: '#103', patient: 'Rohan Deshmukh', doctor: 'Dr. Joshi', department: 'General Medicine', date: '20 Dec 2026', time: '11:15 AM', status: 'Completed' },
+        { token: '#104', patient: 'Anjali Kulkarni', doctor: 'Dr. Deshpande', department: 'Pediatrics', date: '20 Dec 2026', time: '12:00 PM', status: 'Cancelled' }
+      ],
+      admissions: [
+        {
+          id: 'ADM-2001',
+          patient: 'Vikram Deshmukh',
+          ageGender: '52 / Male',
+          wardBed: 'ICU / Bed-02',
+          doctor: 'Dr. Mehta',
+          admittedDateISO: '2026-12-17',
+          dischargeDate: '-',
+          depositPaid: 25000,
+          status: 'Admitted',
+          paymentMode: 'UPI',
+          notes: 'Under cardiac observation. Stable vitals.',
+          charges: { room: 27000, doctor: 8500, lab: 6200, medicines: 4800, nursing: 3500 }
+        },
+        {
+          id: 'ADM-2002',
+          patient: 'Pooja Nair',
+          ageGender: '36 / Female',
+          wardBed: 'Semi-Private / B-104',
+          doctor: 'Dr. Kulkarni',
+          admittedDateISO: '2026-12-18',
+          dischargeDate: '-',
+          depositPaid: 15000,
+          status: 'Admitted',
+          paymentMode: 'Card',
+          notes: 'Post-operative orthopedic recovery.',
+          charges: { room: 5600, doctor: 4000, lab: 2400, medicines: 3100, nursing: 1400 }
+        },
+        {
+          id: 'ADM-2003',
+          patient: 'Meera Joshi',
+          ageGender: '61 / Female',
+          wardBed: 'General Ward / G-08',
+          doctor: 'Dr. Joshi',
+          admittedDateISO: '2026-12-15',
+          dischargeDate: '19 Dec 2026',
+          depositPaid: 12000,
+          status: 'Discharged',
+          paymentMode: 'Insurance/TPA',
+          notes: 'Recovered from viral fever. Follow-up in 7 days.',
+          charges: { room: 4800, doctor: 2400, lab: 1800, medicines: 2000, nursing: 1000 }
+        }
+      ]
+    };
+
+    // Multi-Language Hospital Rates Data (English, Hindi, Marathi)
+    const ratesI18n = {
+      en: {
+        title: 'Hospital Rates & Tariff',
+        subtitle: 'Standard consultation, room, diagnostic, and package charges (in INR ₹).',
+        colService: 'Service / Item',
+        colDesc: 'Description / Inclusions',
+        colRate: 'Charges (₹)',
+        disclaimer: 'Note: All rates listed above are indicative/approximate and may vary depending on the clinical case, doctor, medicines/consumables used, or insurance/TPA coverage.',
+        categories: [
+          {
+            name: 'Consultation & OPD',
+            items: [
+              { service: 'General Physician', desc: 'Routine OPD consultation and checkup', rate: '₹400' },
+              { service: 'Specialist Consultation', desc: 'Cardiology, Orthopedics, Pediatrics, Gynecology', rate: '₹800' },
+              { service: 'Super-Specialist', desc: 'Neurology, Oncology, Nephrology expert review', rate: '₹1,200' },
+              { service: 'Emergency / Night Visit', desc: '24x7 urgent consultation (8 PM – 8 AM)', rate: '₹1,500' }
+            ]
+          },
+          {
+            name: 'Room & Ward Charges (per day)',
+            items: [
+              { service: 'General Ward', desc: 'Shared ward with basic nursing care', rate: '₹1,200 / day' },
+              { service: 'Semi-Private Room', desc: '2-bed shared room with attached bath', rate: '₹2,800 / day' },
+              { service: 'Private AC Room', desc: 'Single AC room with attendant couch & TV', rate: '₹4,500 / day' },
+              { service: 'Deluxe Suite', desc: 'Spacious suite with lounge & dining area', rate: '₹7,500 / day' },
+              { service: 'ICU / CCU', desc: 'Intensive monitoring bed with ventilator support', rate: '₹9,000 / day' }
+            ]
+          },
+          {
+            name: 'Diagnostics & Lab Tests',
+            items: [
+              { service: 'CBC (Complete Blood Count)', desc: 'Hemoglobin, WBC, Platelets & RBC panel', rate: '₹350' },
+              { service: 'Blood Sugar Fasting / PP', desc: 'Glucose estimation test', rate: '₹180' },
+              { service: 'X-Ray Chest (PA View)', desc: 'Digital chest radiograph with report', rate: '₹500' },
+              { service: 'Ultrasound Abdomen', desc: 'Whole abdomen sonography by radiologist', rate: '₹1,400' },
+              { service: 'ECG (12-Lead)', desc: 'Resting electrocardiogram with print', rate: '₹300' },
+              { service: 'MRI Brain', desc: 'Plain MRI scan with specialist reporting', rate: '₹5,500' }
+            ]
+          },
+          {
+            name: 'Common Procedures / Packages',
+            items: [
+              { service: 'Normal Delivery Package', desc: '2-day stay, labor room & routine care', rate: '₹35,000' },
+              { service: 'C-Section Package', desc: '4-day stay, OT charges & standard meds', rate: '₹65,000' },
+              { service: 'Day Care Observation', desc: 'Up to 6 hours bed, IV fluid & monitoring', rate: '₹2,000' },
+              { service: 'Ambulance Charges', desc: 'Within city limits (up to 10 km)', rate: '₹1,500' }
+            ]
+          }
+        ]
+      },
+      hi: {
+        title: 'अस्पताल दर सूची और शुल्क',
+        subtitle: 'मानक परामर्श, कमरा, जांच और पैकेज शुल्क (भारतीय रुपये ₹ में)।',
+        colService: 'सेवा / श्रेणी',
+        colDesc: 'विवरण / शामिल सुविधाएं',
+        colRate: 'शुल्क (₹)',
+        disclaimer: 'नोट: ऊपर दी गई सभी दरें सांकेतिक/अनुमानित हैं और रोगी की स्थिति, डॉक्टर, दवाओं या बीमा/टीपीए (Insurance/TPA) कवरेज के अनुसार बदल सकती हैं।',
+        categories: [
+          {
+            name: 'परामर्श एवं ओपीडी शुल्क',
+            items: [
+              { service: 'जनरल फिजिशियन', desc: 'नियमित ओपीडी जांच और सलाह', rate: '₹400' },
+              { service: 'विशेषज्ञ परामर्श', desc: 'हृदय, हड्डी, बाल रोग, स्त्री रोग विशेषज्ञ', rate: '₹800' },
+              { service: 'सुपर-स्पेशलिस्ट', desc: 'न्यूरोलॉजी, ऑन्कोलॉजी, नेफ्रोलॉजी विशेषज्ञ', rate: '₹1,200' },
+              { service: 'आपातकालीन / रात्रि परामर्श', desc: '24x7 तत्काल परामर्श (रात 8 से सुबह 8 बजे)', rate: '₹1,500' }
+            ]
+          },
+          {
+            name: 'कमरा एवं वार्ड शुल्क (प्रति दिन)',
+            items: [
+              { service: 'जनरल वार्ड', desc: 'सामान्य नर्सिंग देखभाल के साथ साझा वार्ड', rate: '₹1,200 / दिन' },
+              { service: 'सेमी-प्राइवेट रूम', desc: 'संलग्न बाथरूम के साथ 2-बेड साझा कमरा', rate: '₹2,800 / दिन' },
+              { service: 'प्राइवेट एसी रूम', desc: 'सिंगल एसी रूम, अटेंडेंट सोफा और टीवी', rate: '₹4,500 / दिन' },
+              { service: 'डीलक्स सुइट', desc: 'लाउंज और डाइनिंग के साथ बड़ा सुइट', rate: '₹7,500 / दिन' },
+              { service: 'आईसीयू / सीसीयू (ICU / CCU)', desc: 'गहन निगरानी और वेंटिलेटर सुविधा वाला बेड', rate: '₹9,000 / दिन' }
+            ]
+          },
+          {
+            name: 'डायग्नोस्टिक एवं लैब टेस्ट',
+            items: [
+              { service: 'सीबीसी (CBC)', desc: 'हीमोग्लोबिन, WBC, प्लेटलेट्स और RBC जांच', rate: '₹350' },
+              { service: 'ब्लड शुगर फास्टिंग / पीपी', desc: 'ग्लूकोज स्तर की जांच', rate: '₹180' },
+              { service: 'एक्स-रे चेस्ट (PA व्यू)', desc: 'रिपोर्ट के साथ डिजिटल छाती का एक्स-रे', rate: '₹500' },
+              { service: 'अल्ट्रासाउंड पेट (Abdomen)', desc: 'रेडियोलॉजिस्ट द्वारा संपूर्ण पेट की सोनोग्राफी', rate: '₹1,400' },
+              { service: 'ईसीजी (ECG 12-Lead)', desc: 'प्रिंट के साथ हृदय की ईसीजी जांच', rate: '₹300' },
+              { service: 'एमआरआई ब्रेन (MRI Brain)', desc: 'विशेषज्ञ रिपोर्ट के साथ मस्तिष्क का स्कैन', rate: '₹5,500' }
+            ]
+          },
+          {
+            name: 'सामान्य प्रक्रियाएं एवं पैकेज',
+            items: [
+              { service: 'नॉर्मल डिलीवरी पैकेज', desc: '2 दिन का स्टे, लेबर रूम और सामान्य देखभाल', rate: '₹35,000' },
+              { service: 'सिजेरियन (C-Section) पैकेज', desc: '4 दिन का स्टे, ओटी शुल्क और मानक दवाएं', rate: '₹65,000' },
+              { service: 'डे केयर ऑब्जर्वेशन', desc: '6 घंटे तक बेड, आईवी फ्लूइड और निगरानी', rate: '₹2,000' },
+              { service: 'एम्बुलेंस शुल्क', desc: 'शहर की सीमा के भीतर (10 किमी तक)', rate: '₹1,500' }
+            ]
+          }
+        ]
+      },
+      mr: {
+        title: 'रुग्णालय दरपत्रक आणि शुल्क',
+        subtitle: 'मानक सल्ला, खोली, तपासणी आणि पॅकेज शुल्क (भारतीय रुपये ₹ मध्ये).',
+        colService: 'सेवा / श्रेणी',
+        colDesc: 'तपशील / समाविष्ट सुविधा',
+        colRate: 'दर (₹)',
+        disclaimer: 'टीप: वरील सर्व दर अंदाजे/सांकेतिक आहेत आणि रुग्णाची स्थिती, डॉक्टर, औषधे किंवा विमा/टीपीए (Insurance/TPA) कव्हरेजनुसार बदलू शकतात.',
+        categories: [
+          {
+            name: 'तपासणी व ओपीडी सल्ला शुल्क',
+            items: [
+              { service: 'जनरल फिजिशियन', desc: 'नियमित ओपीडी तपासणी आणि सल्ला', rate: '₹400' },
+              { service: 'तज्ञ डॉक्टर सल्ला', desc: 'हृदयरोग, अस्थिरोग, बालरोग, स्त्रीरोग तज्ञ', rate: '₹800' },
+              { service: 'सुपर-स्पेशालिस्ट', desc: 'न्यूरोलॉजी, ऑन्कोलॉजी, नेफ्रोलॉजी तज्ञ', rate: '₹1,200' },
+              { service: 'आपत्कालीन / रात्रीची भेट', desc: '24x7 तात्काळ सल्ला (रात्री 8 ते सकाळी 8)', rate: '₹1,500' }
+            ]
+          },
+          {
+            name: 'खोली आणि वॉर्ड शुल्क (प्रति दिन)',
+            items: [
+              { service: 'जनरल वॉर्ड', desc: 'प्राथमिक नर्सिंग सेवेसह सामायिक वॉर्ड', rate: '₹1,200 / दिवस' },
+              { service: 'सेमी-प्रायव्हेट रूम', desc: 'बाथरूमसह 2-बेड सामायिक खोली', rate: '₹2,800 / दिवस' },
+              { service: 'प्रायव्हेट एसी रूम', desc: 'सिंगल एसी रूम, अटेंडंट सोफा आणि टीव्ही', rate: '₹4,500 / दिवस' },
+              { service: 'डीलक्स सुइट', desc: 'लाउंज आणि डायनिंगसह प्रशस्त सुइट', rate: '₹7,500 / दिवस' },
+              { service: 'आयसीयू / सीसीयू (ICU / CCU)', desc: 'अतिदक्षता आणि व्हेंटिलेटर सुविधेसह बेड', rate: '₹9,000 / दिवस' }
+            ]
+          },
+          {
+            name: 'डायग्नोस्टिक आणि लॅब तपासण्या',
+            items: [
+              { service: 'सीबीसी (CBC)', desc: 'हिमोग्लोबिन, WBC, प्लेटलेट्स आणि RBC तपासणी', rate: '₹350' },
+              { service: 'ब्लड शुगर फास्टिंग / पीपी', desc: 'रक्तातील साखरेची तपासणी', rate: '₹180' },
+              { service: 'एक्स-रे चेस्ट (PA व्यू)', desc: 'रिपोर्टसह डिजिटल छातीचा एक्स-रे', rate: '₹500' },
+              { service: 'पोटाची सोनोग्राफी (Ultrasound)', desc: 'रेडिओलॉजिस्टद्वारे संपूर्ण पोटाची सोनोग्राफी', rate: '₹1,400' },
+              { service: 'ईसीजी (ECG 12-Lead)', desc: 'प्रिंटसह हृदयाची ईसीजी तपासणी', rate: '₹300' },
+              { service: 'एमआरआय ब्रेन (MRI Brain)', desc: 'तज्ञ रिपोर्टसह मेंदूचे स्कॅन', rate: '₹5,500' }
+            ]
+          },
+          {
+            name: 'सामान्य प्रक्रिया आणि पॅकेजेस',
+            items: [
+              { service: 'नॉर्मल डिलिव्हरी पॅकेज', desc: '2 दिवसांचा मुक्काम, लेबर रूम आणि काळजी', rate: '₹35,000' },
+              { service: 'सिझेरियन (C-Section) पॅकेज', desc: '4 दिवसांचा मुक्काम, ओटी शुल्क आणि औषधे', rate: '₹65,000' },
+              { service: 'डे केअर ऑब्झर्व्हेशन', desc: '6 तासांपर्यंत बेड, सलाईन आणि देखरेख', rate: '₹2,000' },
+              { service: 'रुग्णवाहिका (Ambulance) शुल्क', desc: 'शहराच्या हद्दीत (10 किमी पर्यंत)', rate: '₹1,500' }
+            ]
+          }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. Utility Helpers
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatINR(amount) {
+      return '₹' + (Number(amount) || 0).toLocaleString('en-IN');
+    }
+
+    function formatDateFromISO(isoStr) {
+      if (!isoStr) return getTodayFormatted();
+      const d = new Date(isoStr + 'T00:00:00');
+      if (isNaN(d.getTime())) return isoStr;
+      return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function getTodayFormatted() {
+      return new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function formatTimeTo12Hour(timeStr) {
+      if (!timeStr || !timeStr.includes(':')) return timeStr;
+      const [hStr, mStr] = timeStr.split(':');
+      let hour = parseInt(hStr, 10);
+      const ampm = hour >= 12 ? 'PM' : 'AM';
+      hour = hour % 12 || 12;
+      return `${hour}:${mStr} ${ampm}`;
+    }
+
+    function calcDaysAdmitted(isoDate) {
+      const start = new Date(isoDate + 'T00:00:00');
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const diff = Math.round((now - start) / (1000 * 60 * 60 * 24));
+      return Math.max(1, diff);
+    }
+
+    function getApptBadgeHTML(status) {
+      const styles = {
+        Confirmed: 'bg-teal-100 text-[#0f766e]',
+        Waiting: 'bg-amber-100 text-amber-700',
+        Completed: 'bg-emerald-100 text-emerald-700',
+        Cancelled: 'bg-rose-100 text-rose-700'
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${styles[status] || styles.Confirmed}">${escapeHtml(status)}</span>`;
+    }
+
+    function getAdmBadgeHTML(status) {
+      if (status === 'Discharged') {
+        return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Discharged</span>`;
+      }
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">Admitted</span>`;
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto flex items-center gap-2.5 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700/60 transform transition-all duration-300 translate-y-2 opacity-0';
+      toast.innerHTML = `
+        <svg class="w-4 h-4 text-teal-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+        </svg>
+        <span>${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // 3. Rendering Functions
+    // =========================================================================
+    function renderAll() {
+      const admittedCount = state.admissions.filter(a => a.status === 'Admitted').length;
+      const availableBeds = Math.max(0, TOTAL_BEDS - admittedCount);
+
+      // Dashboard Stat Cards
+      document.getElementById('statTotalPatients').textContent = state.patients.length;
+      document.getElementById('statTodayAppointments').textContent = state.appointments.length;
+      document.getElementById('statAvailableDoctors').textContent = state.availableDoctors;
+      document.getElementById('statAdmittedPatients').textContent = admittedCount;
+      document.getElementById('statAvailableBeds').textContent = availableBeds;
+      document.getElementById('statBedsSubtext').textContent = `Out of ${TOTAL_BEDS} total beds`;
+
+      // Sidebar Badges
+      document.getElementById('sidebarPatientCount').textContent = state.patients.length;
+      document.getElementById('sidebarApptCount').textContent = state.appointments.length;
+      document.getElementById('sidebarAdmittedCount').textContent = admittedCount;
+
+      renderAppointmentsTables();
+      renderPatientsTable();
+      renderRates();
+      renderAdmissions();
+
+      // Update patient autocomplete datalist
+      const datalist = document.getElementById('patientSuggestions');
+      datalist.innerHTML = state.patients.map(p => `<option value="${escapeHtml(p.name)} (${p.id})"></option>`).join('');
+    }
+
+    function renderAppointmentsTables() {
+      document.getElementById('fullApptCountBadge').textContent = `${state.appointments.length} Total`;
+
+      const statusOptions = ['Confirmed', 'Waiting', 'Completed', 'Cancelled'];
+
+      // Dashboard Appointments Table
+      document.getElementById('dashboardAppointmentsBody').innerHTML = state.appointments.map((a, idx) => `
+        <tr class="hover:bg-slate-50/80 transition-colors">
+          <td class="py-3.5 px-5 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(a.token)}</td>
+          <td class="py-3.5 px-5 font-medium text-slate-800 whitespace-nowrap">${escapeHtml(a.patient)}</td>
+          <td class="py-3.5 px-5 whitespace-nowrap">${escapeHtml(a.doctor)}</td>
+          <td class="py-3.5 px-5 whitespace-nowrap">${escapeHtml(a.department)}</td>
+          <td class="py-3.5 px-5 whitespace-nowrap">${escapeHtml(a.time)}</td>
+          <td class="py-3.5 px-5 whitespace-nowrap">${getApptBadgeHTML(a.status)}</td>
+          <td class="py-3.5 px-5 text-right whitespace-nowrap">
+            <select onchange="updateAppointmentStatus(${idx}, this.value)" class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] cursor-pointer">
+              ${statusOptions.map(s => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+        </tr>
+      `).join('');
+
+      // Full Appointments Schedule Table
+      document.getElementById('fullAppointmentsBody').innerHTML = state.appointments.map((a, idx) => `
+        <tr class="hover:bg-slate-50/80 transition-colors">
+          <td class="py-3.5 px-5 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(a.token)}</td>
+          <td class="py-3.5 px-5 font-medium text-slate-800 whitespace-nowrap">${escapeHtml(a.patient)}</td>
+          <td class="py-3.5 px-5 whitespace-nowrap">${escapeHtml(a.doctor)}</td>
+          <td class="py-3.5 px-5 whitespace-nowrap">${escapeHtml(a.department)}</td>
+          <td class="py-3.5 px-5 whitespace-nowrap text-slate-500">${escapeHtml(a.date)}</td>
+          <td class="py-3.5 px-5 whitespace-nowrap">${escapeHtml(a.time)}</td>
+          <td class="py-3.5 px-5 whitespace-nowrap">${getApptBadgeHTML(a.status)}</td>
+          <td class="py-3.5 px-5 text-right whitespace-nowrap">
+            <select onchange="updateAppointmentStatus(${idx}, this.value)" class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/30 focus:border-[#0f766e] cursor-pointer">
+              ${statusOptions.map(s => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateAppointmentStatus(index, newStatus) {
+      if (!state.appointments[index]) return;
+      state.appointments[index].status = newStatus;
+      renderAppointmentsTables();
+      showToast(`Token ${state.appointments[index].token} marked as ${newStatus}`);
+    }
+
+    function renderPatientsTable() {
+      const q = state.patientSearch.trim().toLowerCase();
+      const filtered = state.patients.filter(p =>
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.id.toLowerCase().includes(q) ||
+        p.phone.toLowerCase().includes(q) ||
+        p.bloodGroup.toLowerCase().includes(q)
+      );
+
+      document.getElementById('directoryCountBadge').textContent = `${filtered.length} Patient${filtered.length === 1 ? '' : 's'}`;
+
+      const tbody = document.getElementById('patientsDirectoryBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-6 text-center text-slate-400">No matching patients found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => `
+        <tr class="hover:bg-slate-50/80 transition-colors">
+          <td class="py-3.5 px-6 font-semibold text-[#0f766e] whitespace-nowrap">${escapeHtml(p.id)}</td>
+          <td class="py-3.5 px-6 font-medium text-slate-900 whitespace-nowrap">${escapeHtml(p.name)}</td>
+          <td class="py-3.5 px-6 whitespace-nowrap">${p.age} / ${escapeHtml(p.gender)}</td>
+          <td class="py-3.5 px-6 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 text-xs font-bold">${escapeHtml(p.bloodGroup)}</span></td>
+          <td class="py-3.5 px-6 whitespace-nowrap">${escapeHtml(p.phone)}</td>
+          <td class="py-3.5 px-6 whitespace-nowrap text-slate-500">${escapeHtml(p.lastVisit)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderRates() {
+      const data = ratesI18n[state.currentLang] || ratesI18n.en;
+      document.getElementById('ratesPageTitle').textContent = data.title;
+      document.getElementById('ratesPageSubtitle').textContent = data.subtitle;
+      document.getElementById('ratesDisclaimer').textContent = data.disclaimer;
+
+      document.getElementById('ratesContainer').innerHTML = data.categories.map(cat => `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-6 py-4 bg-[#f0fdfa] border-b border-slate-200">
+            <h2 class="text-base font-bold text-[#0f766e]">${escapeHtml(cat.name)}</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
+                  <th class="py-3 px-6 w-1/3">${escapeHtml(data.colService)}</th>
+                  <th class="py-3 px-6 w-1/2">${escapeHtml(data.colDesc)}</th>
+                  <th class="py-3 px-6 text-right">${escapeHtml(data.colRate)}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 text-sm text-slate-700">
+                ${cat.items.map(item => `
+                  <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="py-3.5 px-6 font-semibold text-slate-900">${escapeHtml(item.service)}</td>
+                    <td class="py-3.5 px-6 text-slate-600">${escapeHtml(item.desc)}</td>
+                    <td class="py-3.5 px-6 text-right font-bold text-[#0f766e] whitespace-nowrap">${escapeHtml(item.rate)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        const active = btn.getAttribute('data-lang') === state.currentLang;
+        btn.classList.toggle('bg-[#0f766e]', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-slate-600', !active);
+        btn.classList.toggle('hover:bg-slate-50', !active);
+      });
+    }
+
+    function renderAdmissions() {
+      const admittedCount = state.admissions.filter(a => a.status === 'Admitted').length;
+      const dischargedCount = state.admissions.filter(a => a.status === 'Discharged').length;
+      const availableBeds = Math.max(0, TOTAL_BEDS - admittedCount);
+
+      document.getElementById('admStatActive').textContent = admittedCount;
+      document.getElementById('admStatDischarged').textContent = dischargedCount;
+      document.getElementById('admStatTotalBeds').textContent = TOTAL_BEDS;
+      document.getElementById('admStatBedsAvail').textContent = `${availableBeds} beds available`;
+      document.getElementById('admStatPending').textContent = admittedCount;
+
+      const filtered = state.admissions.filter(a => {
+        if (state.admissionFilter === 'All') return true;
+        return a.status === state.admissionFilter;
+      });
+
+      const tbody = document.getElementById('admissionsTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 px-6 text-center text-slate-400">No admissions found for this filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(a => {
+        const days = calcDaysAdmitted(a.admittedDateISO);
+        const isDischarged = a.status === 'Discharged';
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-5 font-semibold text-[#0f766e] whitespace-nowrap">${escapeHtml(a.id)}</td>
+            <td class="py-3.5 px-5 font-medium text-slate-900 whitespace-nowrap">${escapeHtml(a.patient)}</td>
+            <td class="py-3.5 px-5 whitespace-nowrap">${escapeHtml(a.ageGender)}</td>
+            <td class="py-3.5 px-5 whitespace-nowrap">${escapeHtml(a.wardBed)}</td>
+            <td class="py-3.5 px-5 whitespace-nowrap">${escapeHtml(a.doctor)}</td>
+            <td class="py-3.5 px-5 text-center font-medium">${days}</td>
+            <td class="py-3.5 px-5 text-right font-semibold text-emerald-700 whitespace-nowrap">${formatINR(a.depositPaid)}</td>
+            <td class="py-3.5 px-5 whitespace-nowrap">${getAdmBadgeHTML(a.status)}</td>
+            <td class="py-3.5 px-5 text-right whitespace-nowrap">
+              <button type="button" onclick="openDischargeModal('${a.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${isDischarged ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-[#0f766e] text-white hover:bg-[#115e59]'}">
+                ${isDischarged ? 'View / Print Summary' : 'Settle & Discharge'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. Settlement & Discharge Modal
+    // =========================================================================
+    function openDischargeModal(admId) {
+      const adm = state.admissions.find(a => a.id === admId);
+      if (!adm) return;
+
+      state.activeAdmissionId = admId;
+      const isDischarged = adm.status === 'Discharged';
+
+      document.getElementById('modalPatientTitle').textContent = adm.patient;
+      document.getElementById('modalAdmId').textContent = adm.id;
+      document.getElementById('modalAgeGender').textContent = adm.ageGender;
+      document.getElementById('modalWardBed').textContent = adm.wardBed;
+      document.getElementById('modalDoctor').textContent = adm.doctor;
+      document.getElementById('modalAdmDate').textContent = formatDateFromISO(adm.admittedDateISO);
+      document.getElementById('modalDisDate').textContent = isDischarged ? adm.dischargeDate : getTodayFormatted();
+      document.getElementById('modalStatusDisplay').innerHTML = getAdmBadgeHTML(adm.status);
+
+      document.getElementById('billRoom').value = adm.charges.room;
+      document.getElementById('billDoctor').value = adm.charges.doctor;
+      document.getElementById('billLab').value = adm.charges.lab;
+      document.getElementById('billMedicines').value = adm.charges.medicines;
+      document.getElementById('billNursing').value = adm.charges.nursing;
+      document.getElementById('modalPaymentMode').value = adm.paymentMode || 'Cash';
+      document.getElementById('modalDischargeNotes').value = adm.notes || '';
+
+      document.querySelectorAll('.modal-bill-input').forEach(inp => inp.disabled = isDischarged);
+      document.getElementById('modalPaymentMode').disabled = isDischarged;
+      document.getElementById('modalDischargeNotes').disabled = isDischarged;
+      document.getElementById('confirmDischargeBtn').classList.toggle('hidden', isDischarged);
+
+      recalculateModalBill();
+
+      const modal = document.getElementById('dischargeModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDischargeModal() {
+      const modal = document.getElementById('dischargeModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.activeAdmissionId = null;
+    }
+
+    function recalculateModalBill() {
+      const adm = state.admissions.find(a => a.id === state.activeAdmissionId);
+      if (!adm) return;
+
+      const room = Number(document.getElementById('billRoom').value) || 0;
+      const doctor = Number(document.getElementById('billDoctor').value) || 0;
+      const lab = Number(document.getElementById('billLab').value) || 0;
+      const medicines = Number(document.getElementById('billMedicines').value) || 0;
+      const nursing = Number(document.getElementById('billNursing').value) || 0;
+
+      const totalBill = room + doctor + lab + medicines + nursing;
+      const advance = Number(adm.depositPaid) || 0;
+      const diff = totalBill - advance;
+
+      document.getElementById('modalTotalBill').textContent = formatINR(totalBill);
+      document.getElementById('modalAdvanceDeposit').textContent = `- ${formatINR(advance)}`;
+
+      const labelEl = document.getElementById('modalBalanceLabel');
+      const valueEl = document.getElementById('modalBalanceValue');
+      if (diff >= 0) {
+        labelEl.textContent = 'Balance Payable';
+        valueEl.textContent = formatINR(diff);
+        valueEl.className = 'text-xl font-bold text-[#0f766e]';
+      } else {
+        labelEl.textContent = 'Balance Refundable';
+        valueEl.textContent = formatINR(Math.abs(diff));
+        valueEl.className = 'text-xl font-bold text-emerald-600';
+      }
+    }
+
+    // =========================================================================
+    // 5. Navigation & Mobile Sidebar
+    // =========================================================================
+    function switchView(viewName) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-link').forEach(btn => {
+        const active = btn.getAttribute('data-view') === viewName;
+        btn.classList.toggle('text-[#0f766e]', active);
+        btn.classList.toggle('bg-[#f0fdfa]', active);
+        btn.classList.toggle('border-[#0f766e]', active);
+        btn.classList.toggle('text-slate-600', !active);
+        btn.classList.toggle('border-transparent', !active);
+      });
+
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.add('hidden');
+    }
+
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.toggle('hidden');
+    });
+
+    document.getElementById('sidebarOverlay').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.add('hidden');
+    });
+
+    document.querySelectorAll('.nav-link').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.getAttribute('data-view')));
+    });
+
+    // =========================================================================
+    // 6. Form & Control Event Listeners
+    // =========================================================================
+    document.getElementById('patientForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('pname').value.trim();
+      const age = parseInt(document.getElementById('age').value, 10);
+      const gender = document.getElementById('gender').value;
+      const bloodGroup = document.getElementById('bloodGroup').value;
+      const phone = document.getElementById('phone').value.trim();
+      if (!name || !phone || isNaN(age)) return;
+
+      const id = `P-${1001 + state.patients.length}`;
+      state.patients.unshift({ id, name, age, gender, bloodGroup, phone, lastVisit: getTodayFormatted() });
+      e.target.reset();
+      renderAll();
+      showToast(`Patient "${name}" registered as ${id}`);
+    });
+
+    document.getElementById('patientSearchInput').addEventListener('input', (e) => {
+      state.patientSearch = e.target.value;
+      renderPatientsTable();
+    });
+
+    document.getElementById('appointmentForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const patient = document.getElementById('apptPatient').value.trim();
+      const department = document.getElementById('apptDepartment').value;
+      const doctor = document.getElementById('apptDoctor').value;
+      const rawDate = document.getElementById('apptDate').value;
+      const rawTime = document.getElementById('apptTime').value;
+      if (!patient || !rawTime) return;
+
+      const token = `#${101 + state.appointments.length}`;
+      state.appointments.push({
+        token,
+        patient,
+        doctor,
+        department,
+        date: formatDateFromISO(rawDate),
+        time: formatTimeTo12Hour(rawTime),
+        status: 'Confirmed'
+      });
+
+      e.target.reset();
+      document.getElementById('apptDate').valueAsDate = new Date();
+      renderAll();
+      showToast(`Appointment ${token} booked for ${patient}`);
+    });
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.currentLang = btn.getAttribute('data-lang');
+        renderRates();
+      });
+    });
+
+    document.querySelectorAll('.adm-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.admissionFilter = btn.getAttribute('data-filter');
+        document.querySelectorAll('.adm-filter-btn').forEach(b => {
+          const active = b === btn;
+          b.classList.toggle('bg-white', active);
+          b.classList.toggle('text-[#0f766e]', active);
+          b.classList.toggle('shadow-sm', active);
+          b.classList.toggle('text-slate-600', !active);
+        });
+        renderAdmissions();
+      });
+    });
+
+    document.getElementById('admitForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const patient = document.getElementById('admPatientName').value.trim();
+      const ageGender = document.getElementById('admAgeGender').value.trim();
+      const wardBed = document.getElementById('admWardBed').value.trim();
+      const doctor = document.getElementById('admDoctor').value;
+      const admittedDateISO = document.getElementById('admDate').value;
+      const depositPaid = Number(document.getElementById('admDeposit').value) || 0;
+      if (!patient || !wardBed) return;
+
+      const id = `ADM-${2001 + state.admissions.length}`;
+      state.admissions.unshift({
+        id,
+        patient,
+        ageGender,
+        wardBed,
+        doctor,
+        admittedDateISO: admittedDateISO || new Date().toISOString().split('T')[0],
+        dischargeDate: '-',
+        depositPaid,
+        status: 'Admitted',
+        paymentMode: 'Cash',
+        notes: '',
+        charges: { room: 4500, doctor: 1500, lab: 1200, medicines: 1000, nursing: 800 }
+      });
+
+      e.target.reset();
+      document.getElementById('admDate').valueAsDate = new Date();
+      renderAll();
+      showToast(`Patient "${patient}" admitted as ${id}`);
+    });
+
+    document.getElementById('closeModalBtn').addEventListener('click', closeDischargeModal);
+    document.getElementById('printSummaryBtn').addEventListener('click', () => window.print());
+    document.querySelectorAll('.modal-bill-input').forEach(inp => inp.addEventListener('input', recalculateModalBill));
+
+    document.getElementById('confirmDischargeBtn').addEventListener('click', () => {
+      const adm = state.admissions.find(a => a.id === state.activeAdmissionId);
+      if (!adm) return;
+
+      adm.charges = {
+        room: Number(document.getElementById('billRoom').value) || 0,
+        doctor: Number(document.getElementById('billDoctor').value) || 0,
+        lab: Number(document.getElementById('billLab').value) || 0,
+        medicines: Number(document.getElementById('billMedicines').value) || 0,
+        nursing: Number(document.getElementById('billNursing').value) || 0
+      };
+      adm.paymentMode = document.getElementById('modalPaymentMode').value;
+      adm.notes = document.getElementById('modalDischargeNotes').value.trim();
+      adm.status = 'Discharged';
+      adm.dischargeDate = getTodayFormatted();
+
+      closeDischargeModal();
+      renderAll();
+      showToast(`${adm.patient} (${adm.id}) settled & discharged`);
+    });
+
+    // =========================================================================
+    // 7. Initialize App
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = new Date();
+      const apptDate = document.getElementById('apptDate');
+      const admDate = document.getElementById('admDate');
+      if (apptDate) apptDate.valueAsDate = today;
+      if (admDate) admDate.valueAsDate = today;
+      renderAll();
+    });
+  </script>
+</body>
+</html>
